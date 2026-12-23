@@ -1,107 +1,132 @@
-% Created 2026-12-23 Wed 11:53
-% Intended LaTeX compiler: pdflatex
-\documentclass[11pt]{article}
-
+\documentclass[a4paper,11pt]{article}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.3cm]{geometry}
 \usepackage{graphicx}
-\usepackage{longtable}
-\usepackage{wrapfig}
-\usepackage{rotating}
-\usepackage[normalem]{ulem}
-\usepackage{amsmath}
-\usepackage{amssymb}
-\usepackage{capt-of}
-\usepackage{hyperref}
-\date{\today}
-\title{Fractales de Newton con Maxima y C++}
-\hypersetup{
- pdfauthor={},
- pdftitle={Fractales de Newton con Maxima y C++},
- pdfkeywords={},
- pdfsubject={},
- pdfcreator={},
- pdflang={Spanish}}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Fractales de Newton con Maxima y C++},pdflang={es}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{.55em}
 \begin{document}
+{\LARGE\bfseries Fractales de Newton con Maxima y C++}\par
 
-\maketitle
-\section*{Qué representa la imagen}
-\label{sec:org8038ce0}
+¿Qué raíz de un polinomio se alcanza desde un punto del plano complejo?
+Cada píxel de la imagen representa un punto inicial. Su color identifica la
+raíz a la que converge y su brillo indica lo rápido que llega. En las
+fronteras entre cuencas de atracción, dos píxeles vecinos pueden acabar en
+raíces distintas. En la última página se comparan tres ejecuciones.
 
-Al aplicar el método de Newton a un polinomio, la raíz que se alcanza
-depende del punto de partida. En este trabajo se toma un punto del
-plano complejo por cada píxel y se le asigna un color según la raíz
-alcanzada. La zona de un mismo color es la cuenca de atracción de esa
-raíz. Cerca de la frontera entre cuencas, dos puntos vecinos pueden
-terminar en raíces distintas.
+\section*{Del polinomio al píxel}
+\paragraph{1. Entrada (\texttt{configurar.cpp}).}
+Al ejecutar \texttt{make interactivo}, se compila, si hace falta, el programa
+\texttt{configurar} y se leen dos líneas: el polinomio y la resolución.
+Se guardan por separado en \texttt{.polynomial} y \texttt{.resolution}.
+El primero solo se reescribe si cambia la expresión introducida: su fecha
+indica a Make cuándo hay que repetir el cálculo simbólico.
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=.9\linewidth]{ejemplo.png}
-\caption{Cuencas de atracción para el polinomio inicial, z³ − 1.}
-\end{figure}
+\paragraph{2. Cálculo simbólico (\texttt{gen\_formula.mac}).}
+Con Maxima se comprueba que la expresión sea un polinomio no constante de
+coeficientes racionales y raíces simples: si $P$ y $P'$ tienen un factor
+no constante en común, hay una raíz repetida. Se aproximan las raíces con
+\texttt{allroots} y se simplifica la función que se va a iterar. Por ejemplo,
+\[
+ P(z)=z^3-1 \quad\Longrightarrow\quad N(z)=z-\frac{P(z)}{P'(z)}
+ = \frac{2z^3+1}{3z^2}.
+\]
+Al sustituir $z=x+iy$, se separan las partes reales e imaginarias del
+numerador y del denominador. Se escribe una cabecera de C++ con la tabla de
+raíces y la función \texttt{newton\_step}. El fichero \texttt{generar.mac}
+comunica a Make si Maxima tuvo éxito; solo entonces se renombra la cabecera
+temporal a \texttt{formula.hpp}.
 
-En la figura, la zona roja corresponde a la raíz real, 1. La verde y
-la azul corresponden a las dos raíces complejas conjugadas. Cuantas
-más iteraciones se necesitan, más oscuro es el tono. Se usa negro
-cuando no se alcanza ninguna raíz dentro del límite o cuando no se
-puede calcular el paso siguiente.
-\section*{Del polinomio a la imagen}
-\label{sec:orgc3624ee}
+\paragraph{3. Recorrido de la imagen (\texttt{main.cpp}).}
+Se compila \texttt{render} con la cabecera y se le pasa la resolución por la
+entrada estándar. En \texttt{main} se recorre el centro de cada píxel: el
+origen está en el centro de la imagen y la parte imaginaria positiva queda
+arriba. El lado corto abarca cuatro unidades y se usa la misma escala en
+ambos ejes. En \texttt{classify} se comprueba si el punto está a menos de
+$10^{-6}$ de alguna raíz. Si no, se aplica \texttt{newton\_step} y se vuelve
+a comprobar. Con \texttt{color} se asigna un tono por raíz, más oscuro
+cuantos más pasos se hayan dado. Si el paso es indefinido o no se llega a
+una raíz en 50 pasos, el píxel queda negro.
 
-\begin{enumerate}
-\item En \texttt{gen\_formula.mac} se define el polinomio. Con Maxima se calcula
-su derivada y se simplifica el paso de Newton:
-\[z_{n+1} = z_n - \frac{P(z_n)}{P'(z_n)}.\]
-Por ejemplo, para \(P(z)=z^3-1\) resulta \((2z^3+1)/(3z^2)\).
-Se sustituye \(z=x+iy\) y se separan las partes real e imaginaria
-del numerador y del denominador. En \texttt{formula.hpp} se escriben esas
-expresiones y una aproximación numérica de cada raíz.
-\item Se compila \texttt{main.cpp} con esa cabecera. Para cada píxel se parte
-de su centro y se repite el paso de Newton hasta quedar a menos
-de una millonésima de una raíz o completar 50 pasos. Las filas se
-recorren de arriba abajo: la parte imaginaria positiva queda arriba.
-\item Se guarda el resultado en \texttt{fractal.ppm}, en formato PPM binario
-(P6), con un byte por cada componente roja, verde y azul. Solo se
-utiliza Maxima para generar la cabecera, no para dibujar la imagen.
-\end{enumerate}
-\section*{Ejecución}
-\label{sec:orgf3eb9c3}
+\paragraph{4. Salida (\texttt{fractal.ppm}).}
+Se escriben la cabecera PPM binaria (P6) y tres bytes por píxel: rojo, verde
+y azul. Maxima no interviene en este bucle. Si solo se modifica la resolución,
+se reutiliza el mismo ejecutable y se dibuja de nuevo.
 
-Se necesitan Maxima, GNU Make y un compilador de C++17, como \texttt{g++}.
-Desde el directorio del proyecto se ejecuta:
+\newpage
+\section*{Cómo ejecutar la entrega}
+Descomprimir el ZIP y abrir una terminal en la carpeta que contiene
+\texttt{Makefile}. Para ver los resultados sin instalar nada, basta con abrir
+este PDF o cualquiera de los PNG de \texttt{ejemplos/}.
 
+\subsection*{Linux}
+Se necesitan GNU Make, Maxima y un compilador \texttt{g++} con C++17.
+Por ejemplo, en Debian o Ubuntu se pueden instalar con:
 \begin{verbatim}
-make
+sudo apt install make maxima g++
 \end{verbatim}
+Para generar el ejemplo por defecto, ejecutar \texttt{make}. Para elegir
+el polinomio y las dimensiones, ejecutar \texttt{make interactivo}.
 
-La última línea indica el archivo, la resolución y el número de raíces:
-
+\subsection*{Windows (PowerShell)}
+Instalar Maxima para Windows y una distribución nativa de MinGW-w64 que
+incluya \texttt{g++} y GNU Make. Añadir al \texttt{Path} los directorios que
+contienen esos programas y abrir una nueva sesión de PowerShell. Si GNU Make
+se llama \texttt{mingw32-make}, comprobar las herramientas y ejecutar:
 \begin{verbatim}
-fractal.ppm: 1024x1024, 3 raíces
+Get-Command maxima, g++, mingw32-make
+mingw32-make interactivo
 \end{verbatim}
+Si está instalado como \texttt{make}, usar ese nombre en ambas órdenes.
+Para el ejemplo por defecto, omitir \texttt{interactivo}. Las recetas de
+Windows usan \texttt{cmd.exe}; no requieren Bash.
 
-La imagen abarca de −2 a 2 en ambos ejes y se puede abrir en Emacs o
-en un visor compatible con PPM. Para obtener una imagen más pequeña
-sin repetir el cálculo simbólico ni sobrescribir la anterior:
-
+\subsection*{Entrada y salida}
+Pulsar Intro en las dos preguntas para aceptar los valores por defecto.
+Para el segundo ejemplo de la página siguiente, la entrada y el resultado son:
 \begin{verbatim}
-./render 256 detalle.ppm
+Type polynomial (Default: z^3-1): z^4-1
+Choose output image resolution (Default: 1024x1024): 800x450
+fractal.ppm: 800x450, 4 raíces
 \end{verbatim}
+Usar \verb|*| para multiplicar, \verb|^| para las potencias y una fracción
+como \verb|1/2| para un coeficiente racional. Escribir la resolución como
+\texttt{ANCHOxALTO}, entre 1 y 9999 píxeles por lado.
 
-Para probar otro polinomio, se cambia la línea \texttt{p : z\textasciicircum{}3 - 1\$} de
-\texttt{gen\_formula.mac}, por ejemplo a \texttt{p : z\textasciicircum{}4 - 1\$}, y se ejecuta \texttt{make}.
-Se admiten polinomios no constantes con coeficientes racionales y sin
-raíces repetidas. La región del plano, la tolerancia y el límite de
-pasos se ajustan al principio de \texttt{main.cpp}. Con \texttt{make clean} se
-eliminan la cabecera generada, el ejecutable y la imagen por defecto.
-\section*{Comprobaciones}
-\label{sec:org72030af}
+Cada ejecución escribe \texttt{fractal.ppm} en la carpeta de trabajo. Para
+conservar el resultado antes de la siguiente ejecución y poder verlo en un
+navegador, convertirlo a PNG con ImageMagick 7 (opcional, misma orden en
+ambos sistemas):
+\begin{verbatim}
+magick fractal.ppm cuatro.png
+\end{verbatim}
+PPM permite escribir los datos RGB directamente, pero no es un formato de
+visualización habitual en la web. PNG conserva los píxeles sin pérdida y se
+puede abrir directamente en los navegadores habituales.
 
-Con \(z^4-1\) se obtuvieron cuatro colores distintos en los cuatro
-semiejes. En el origen el píxel quedó negro: la derivada es cero y no
-se puede dar el primer paso. Con \(z^3-2z+2\) también quedó negro el
-origen, pero por otro motivo: se alterna entre 0 y 1 sin llegar a una
-raíz. Para comprobar ambos casos se usó una imagen de 5 por 5 píxeles;
-al ser impar el lado, el centro coincide exactamente con el origen.
+\newpage
+\section*{Tres ejecuciones, tres imágenes}
+Las imágenes corresponden a ejecuciones del programa. Los PNG se incluyen a
+resolución completa en \texttt{ejemplos/}. Para reproducirlos, usar
+\texttt{make} en el primer caso y el modo interactivo en los otros dos.
+
+\newcommand{\ejemplo}[3]{\par\medskip\noindent
+  \begin{minipage}[c]{.44\linewidth}\centering
+    \includegraphics[width=\linewidth,height=5.8cm,keepaspectratio]{ejemplos/#1.png}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{.52\linewidth}\textbf{#2}\par #3\par
+    \smallskip\texttt{ejemplos/#1.png}
+  \end{minipage}\par\medskip}
+
+\ejemplo{cubico}{Tres raíces en un triángulo}{\texttt{\detokenize{z^3-1}} \quad $1024\times1024$\par
+Las raíces están en el círculo unidad, separadas por $120^\circ$. A la derecha se ve la cuenca de la raíz real $1$. Las otras dos cuencas son simétricas respecto del eje real.}
+
+\ejemplo{cuatro}{Cuatro raíces en los ejes}{\texttt{\detokenize{z^4-1}} \quad $800\times450$\par
+Las raíces son $1,-1,i,-i$. A diferencia del primer caso, cada semieje pasa por una raíz. El encuadre rectangular muestra más plano a izquierda y derecha sin estirar las cuencas.}
+
+\ejemplo{ciclo}{Un punto que no converge}{\texttt{\detokenize{z^3-2*z+2}} \quad $601\times601$\par
+Hay tres raíces, pero el centro queda negro. Al tener dimensiones impares, ese píxel parte exactamente de $0$: el paso de Newton lleva de $0$ a $1$ y de $1$ a $0$. El ciclo agota los 50 pasos.}
 \end{document}
