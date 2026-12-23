@@ -1,0 +1,2 @@
+/* Comunica a Make si se pudo generar la cabecera. */
+if errcatch(batchload("gen_formula.mac")) = [] then quit(1) else quit(0)$

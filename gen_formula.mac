@@ -1,0 +1,54 @@
+/* La entrada es una expresión aritmética, no un programa de Maxima. */
+read_polynomial() := block([stream, text, allowed],
+    stream : openr(".polynomial"),
+    text : readline(stream),
+    close(stream),
+    allowed : setify(charlist("0123456789z +-*/^()")),
+    if not subsetp(setify(charlist(text)), allowed) then
+        error("Use números enteros, z, paréntesis y operaciones + - * / ^"),
+    expand(parse_string(text)))$
+
+/* Traducción de expresiones reales de Maxima a operaciones de C++. */
+cpp(e) := block([f, parts],
+    if numberp(e) then return(string(float(e))),
+    if member(e, [x, y]) then return(string(e)),
+    if atom(e) then error("Símbolo no admitido:", e),
+    f : op(e),
+    parts : map(cpp, args(e)),
+    if f = "^" then return(sconcat("std::pow(", first(parts), ", ", second(parts), ")")),
+    if f = "-" then return(sconcat("(-", first(parts), ")")),
+    if member(f, ["+", "*", "/"]) then
+        return(sconcat("(", simplode(parts, sconcat(" ", f, " ")), ")")),
+    error("Operación no admitida:", e))$
+
+/* Se simplifica primero en z. Se conservan por separado las partes
+   del numerador y del denominador para comprobar este último en C++. */
+generate(poly) := block([iter, n, d, roots, out, r],
+    if not polynomialp(poly, [z], 'ratnump) or hipow(poly,z) < 1 then
+        error("Se requiere un polinomio no constante de coeficientes racionales"),
+    if not freeof(z, gcd(poly, diff(poly,z))) then
+        error("El polinomio debe tener raíces simples"),
+    roots : map(rhs, allroots(poly)),
+    if length(roots) # hipow(poly,z) then error("Faltan raíces"),
+    iter : ratsimp(z - poly / diff(poly,z)),
+    n : rectform(subst(x + %i*y, z, num(iter))),
+    d : rectform(subst(x + %i*y, z, denom(iter))),
+    out : openw("formula.hpp.tmp"),
+    printf(out, "// Generado por Maxima a partir de P(z) = ~a~%", string(poly)),
+    printf(out, "#pragma once~%#include <complex>~%#include <cmath>~%#include <limits>~%~%"),
+    printf(out, "inline constexpr std::complex<double> roots[] = {~%"),
+    for r in roots do printf(out, "    {~a, ~a},~%", cpp(realpart(r)), cpp(imagpart(r))),
+    printf(out, "};~%~%inline bool newton_step(std::complex<double>& z) {~%"),
+    printf(out, "    [[maybe_unused]] const double x = z.real(), y = z.imag();~%"),
+    printf(out, "    const double a = ~a;~%    const double b = ~a;~%",
+           cpp(realpart(n)), cpp(imagpart(n))),
+    printf(out, "    const double c = ~a;~%    const double d = ~a;~%",
+           cpp(realpart(d)), cpp(imagpart(d))),
+    /* (a+ib)/(c+id) = ((ac+bd) + i(bc-ad))/(c²+d²). */
+    printf(out, "    const double norm = c*c + d*d;~%"),
+    printf(out, "    if (norm < std::numeric_limits<double>::min() || !std::isfinite(norm)) return false;~%"),
+    printf(out, "    z = {(a*c + b*d)/norm, (b*c - a*d)/norm};~%"),
+    printf(out, "    return std::isfinite(z.real()) && std::isfinite(z.imag());~%}~%"),
+    close(out))$
+
+generate(read_polynomial())$

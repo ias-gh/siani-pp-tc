@@ -1,0 +1,107 @@
+% Created 2026-12-23 Wed 11:53
+% Intended LaTeX compiler: pdflatex
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{wrapfig}
+\usepackage{rotating}
+\usepackage[normalem]{ulem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{capt-of}
+\usepackage{hyperref}
+\date{\today}
+\title{Fractales de Newton con Maxima y C++}
+\hypersetup{
+ pdfauthor={},
+ pdftitle={Fractales de Newton con Maxima y C++},
+ pdfkeywords={},
+ pdfsubject={},
+ pdfcreator={},
+ pdflang={Spanish}}
+\begin{document}
+
+\maketitle
+\section*{Qué representa la imagen}
+\label{sec:org8038ce0}
+
+Al aplicar el método de Newton a un polinomio, la raíz que se alcanza
+depende del punto de partida. En este trabajo se toma un punto del
+plano complejo por cada píxel y se le asigna un color según la raíz
+alcanzada. La zona de un mismo color es la cuenca de atracción de esa
+raíz. Cerca de la frontera entre cuencas, dos puntos vecinos pueden
+terminar en raíces distintas.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\linewidth]{ejemplo.png}
+\caption{Cuencas de atracción para el polinomio inicial, z³ − 1.}
+\end{figure}
+
+En la figura, la zona roja corresponde a la raíz real, 1. La verde y
+la azul corresponden a las dos raíces complejas conjugadas. Cuantas
+más iteraciones se necesitan, más oscuro es el tono. Se usa negro
+cuando no se alcanza ninguna raíz dentro del límite o cuando no se
+puede calcular el paso siguiente.
+\section*{Del polinomio a la imagen}
+\label{sec:orgc3624ee}
+
+\begin{enumerate}
+\item En \texttt{gen\_formula.mac} se define el polinomio. Con Maxima se calcula
+su derivada y se simplifica el paso de Newton:
+\[z_{n+1} = z_n - \frac{P(z_n)}{P'(z_n)}.\]
+Por ejemplo, para \(P(z)=z^3-1\) resulta \((2z^3+1)/(3z^2)\).
+Se sustituye \(z=x+iy\) y se separan las partes real e imaginaria
+del numerador y del denominador. En \texttt{formula.hpp} se escriben esas
+expresiones y una aproximación numérica de cada raíz.
+\item Se compila \texttt{main.cpp} con esa cabecera. Para cada píxel se parte
+de su centro y se repite el paso de Newton hasta quedar a menos
+de una millonésima de una raíz o completar 50 pasos. Las filas se
+recorren de arriba abajo: la parte imaginaria positiva queda arriba.
+\item Se guarda el resultado en \texttt{fractal.ppm}, en formato PPM binario
+(P6), con un byte por cada componente roja, verde y azul. Solo se
+utiliza Maxima para generar la cabecera, no para dibujar la imagen.
+\end{enumerate}
+\section*{Ejecución}
+\label{sec:orgf3eb9c3}
+
+Se necesitan Maxima, GNU Make y un compilador de C++17, como \texttt{g++}.
+Desde el directorio del proyecto se ejecuta:
+
+\begin{verbatim}
+make
+\end{verbatim}
+
+La última línea indica el archivo, la resolución y el número de raíces:
+
+\begin{verbatim}
+fractal.ppm: 1024x1024, 3 raíces
+\end{verbatim}
+
+La imagen abarca de −2 a 2 en ambos ejes y se puede abrir en Emacs o
+en un visor compatible con PPM. Para obtener una imagen más pequeña
+sin repetir el cálculo simbólico ni sobrescribir la anterior:
+
+\begin{verbatim}
+./render 256 detalle.ppm
+\end{verbatim}
+
+Para probar otro polinomio, se cambia la línea \texttt{p : z\textasciicircum{}3 - 1\$} de
+\texttt{gen\_formula.mac}, por ejemplo a \texttt{p : z\textasciicircum{}4 - 1\$}, y se ejecuta \texttt{make}.
+Se admiten polinomios no constantes con coeficientes racionales y sin
+raíces repetidas. La región del plano, la tolerancia y el límite de
+pasos se ajustan al principio de \texttt{main.cpp}. Con \texttt{make clean} se
+eliminan la cabecera generada, el ejecutable y la imagen por defecto.
+\section*{Comprobaciones}
+\label{sec:org72030af}
+
+Con \(z^4-1\) se obtuvieron cuatro colores distintos en los cuatro
+semiejes. En el origen el píxel quedó negro: la derivada es cero y no
+se puede dar el primer paso. Con \(z^3-2z+2\) también quedó negro el
+origen, pero por otro motivo: se alterna entre 0 y 1 sin llegar a una
+raíz. Para comprobar ambos casos se usó una imagen de 5 por 5 píxeles;
+al ser impar el lado, el centro coincide exactamente con el origen.
+\end{document}
