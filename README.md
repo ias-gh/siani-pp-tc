@@ -1,50 +1,47 @@
 # Fractales de Newton con Maxima y C++
 
-Genera una imagen de las cuencas de atracción de un polinomio: el color de cada píxel indica a qué raíz converge el método de Newton desde ese punto. Para ver los resultados sin compilar, abre los [ejemplos en PNG](ejemplos/) o la [memoria en PDF](memoria.pdf).
+Cada color representa la cuenca de atracción de una raíz del polinomio. Los [ejemplos en PNG](ejemplos/) y la [memoria en PDF](memoria.pdf) se pueden consultar sin compilar el proyecto.
 
-Para generar una imagen, clona el repositorio o descomprime el ZIP y abre una terminal en la carpeta que contiene `Makefile`.
+## Preparación
 
-## Linux
+Clonar el repositorio o descomprimir el ZIP. Ejecutar las órdenes desde la carpeta que contiene `Makefile`.
 
-Necesitas GNU Make, Maxima y `g++` con soporte para C++17. En Debian o Ubuntu puedes instalarlos con:
+**Linux.** Se necesitan GNU Make, Maxima y `g++` con soporte para C++17. En Debian o Ubuntu:
 
 ```sh
 sudo apt install make maxima g++
 ```
 
-Ejecuta `make` para dibujar `z^3-1` a 1024 × 1024 sin preguntas. Para elegir el polinomio y la resolución, ejecuta:
-
-```sh
-make interactivo
-```
-
-## Windows (PowerShell)
-
-Instala Maxima para Windows y una distribución de MinGW-w64 que incluya `g++` y GNU Make. Añade al `Path` las carpetas que contienen los ejecutables y abre una nueva sesión de PowerShell en la carpeta del proyecto. No necesitas Bash.
-
-Si GNU Make se llama `mingw32-make`, comprueba que las tres herramientas estén disponibles y ejecuta el modo interactivo:
+**Windows (PowerShell).** Instalar Maxima y una distribución de MinGW-w64 con `g++` y GNU Make. Añadir las carpetas de los ejecutables al `Path`. Comprobar la instalación en una nueva sesión de PowerShell:
 
 ```powershell
 Get-Command maxima, g++, mingw32-make
-mingw32-make interactivo
 ```
 
-Para generar la imagen por defecto, ejecuta `mingw32-make` sin argumentos. Si el ejecutable se llama `make`, usa ese nombre en lugar de `mingw32-make`.
+Si GNU Make está instalado como `make`, usar ese nombre en lugar de `mingw32-make`.
 
-## Ejemplo interactivo
+## Ejecución
 
-Escribe `z^4-1` y después `800x450` para reproducir [el ejemplo de cuatro raíces](ejemplos/cuatro.png):
+| Modo | Linux | Windows (PowerShell) |
+| --- | --- | --- |
+| Por defecto: `z^3-1` a 1024 × 1024 | `make` | `mingw32-make` |
+| Interactivo: elegir polinomio y resolución | `make interactivo` | `mingw32-make interactivo` |
+
+Entrada para reproducir el [ejemplo de cuatro raíces](ejemplos/cuatro.png) en modo interactivo:
 
 ```text
 Type polynomial (Default: z^3-1): z^4-1
 Choose output image resolution (Default: 1024x1024): 800x450
 ```
 
-Pulsa Intro para aceptar el valor por defecto de cada pregunta. Usa `*` para multiplicar (por ejemplo, `z^3-2*z+2`) y `^` para las potencias. El polinomio debe tener coeficientes racionales y raíces simples. Introduce la resolución como `ANCHOxALTO`, de 1 a 9999 píxeles por lado. Si solo cambias la resolución, no hace falta recompilar.
+- **Polinomio:** debe ser no constante, con coeficientes racionales y raíces simples. Usar `*` para multiplicar y `^` para las potencias, como en `z^3-2*z+2`.
+- **Resolución:** `ANCHOxALTO`, de 1 a 9999 píxeles por lado. Cambiar solo la resolución no requiere recompilar.
 
-## Ver o guardar el resultado
+Para aceptar el valor por defecto de una pregunta, pulsar Intro.
 
-Cada ejecución sobrescribe `fractal.ppm` en la carpeta del proyecto. Puedes abrirlo en un visor compatible con PPM. Para verlo en el navegador o compartirlo, conviértelo a PNG con ImageMagick 7 antes de la siguiente ejecución. La orden es la misma en Linux y en PowerShell:
+## Imagen de salida
+
+La imagen se guarda en `fractal.ppm` y se sobrescribe en cada ejecución. Para conservar una copia y abrirla en un navegador, convertirla a PNG con ImageMagick 7:
 
 ```sh
 magick fractal.ppm cuatro.png
