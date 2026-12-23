@@ -2,7 +2,7 @@
 
 Cada píxel representa un punto de partida del método de Newton. El tono
 indica a qué raíz se llega y el brillo, cuántos pasos se necesitan.
-Los [tres ejemplos en PNG](ejemplos/) y la [memoria en PDF](memoria.pdf)
+Los [tres ejemplos en PNG](ejemplos/) y la [memoria en PDF](fractales-isac.pdf)
 se pueden consultar sin compilar el proyecto.
 
 ## Preparación
@@ -62,6 +62,6 @@ magick fractal.ppm cuatro.png
 
 ## Memoria
 
-La memoria se edita en [memoria.org](memoria.org). Para obtener el PDF,
+La memoria se edita en [fractales-isac.org](fractales-isac.org). Para obtener el PDF,
 se abre el fichero en Emacs y se pulsa `C-c C-e l p`. Se necesita una
 instalación de LaTeX con `pdflatex` y TikZ para la rueda de color.

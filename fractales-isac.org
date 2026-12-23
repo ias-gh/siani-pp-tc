@@ -54,6 +54,35 @@ cero, el método lleva a uno y, desde uno, vuelve a cero: se repite el
 ciclo sin alcanzar ninguna raíz.
 
 \newpage
+* Adecuación de los lenguajes al problema
+
+El paso de Newton se obtiene una vez por polinomio, pero se aplica
+muchas veces. Por ejemplo, para dibujar una imagen de 1024 por 1024
+píxeles se parte de más de un millón de puntos. Esta diferencia
+justifica el reparto del trabajo entre Maxima y C++.
+
+En Maxima se puede trabajar directamente con el polinomio: con =diff=
+se obtiene su derivada y con =allroots= se aproximan sus raíces. En
+C++ haría falta programar esas operaciones o recurrir a una biblioteca
+adicional. En cambio, una vez conocida la fórmula, basta con repetir
+operaciones numéricas en un bucle. En C++ se compila ese bucle y se
+escriben los tres bytes de color de cada píxel en el fichero PPM sin
+necesidad de guardar la imagen completa en memoria. El coste de esta
+solución es que, al cambiar el polinomio, se debe volver a compilar.
+
+* Metodología de desarrollo
+
+Se partió de dos prototipos independientes. En C++ se probó la
+lectura de parámetros y se escribieron imágenes de colores lisos y de
+colores que variaban con las coordenadas. Así se pudo comprobar la
+escritura del PPM antes de introducir el método de Newton. En Maxima
+se ensayaron la lectura de un fichero y la derivación de expresiones.
+
+Después se unieron ambas partes mediante una cabecera: Maxima escribe
+la fórmula y C++ la utiliza para dibujar. Se contó con asistencia de
+IA para esa integración, para revisar los resultados y para redactar
+los apartados añadidos a la memoria. Al final se detalla el uso de IA.
+
 * Flujo
 
 ** Maxima: una fórmula para cada polinomio
@@ -129,7 +158,31 @@ programa de dibujo. Si solo cambia la resolución, se reutiliza el
 mismo ejecutable. En ambos casos se escribe la imagen en
 =fractal.ppm=.
 
-\newpage
+** Organización del código
+
+- =configurar.cpp=: recoge el polinomio y la resolución y los guarda
+  en dos ficheros de texto.
+- =gen_formula.mac=: lee el polinomio, aproxima sus raíces, calcula
+  la derivada y escribe el código de la cabecera =formula.hpp=.
+- =generar.mac=: carga el fichero anterior y comunica a Make si la
+  generación de la cabecera ha terminado correctamente.
+- =main.cpp=: se compila con la cabecera generada. En la ejecución se
+  lee la resolución y se escribe el color de cada píxel en el PPM.
+
+* Pruebas y análisis de resultados
+
+Se reprodujeron en Linux los tres ejemplos de la introducción. Para
+\(z^3-1\) se esperaban tres cuencas y para \(z^4-1\), cuatro, una por
+cada raíz. En ambas imágenes se distingue el número previsto de tonos.
+
+El tercer caso comprueba qué sucede cuando no se llega a una raíz.
+Para \(z^3-2z+2\) se eligió una resolución impar, de 601 por 601, para
+que el píxel central coincidiera con el origen. Como desde cero se
+alterna entre cero y uno, se esperaba un píxel negro. El valor RGB
+obtenido fue (0, 0, 0). En los tres casos se comparó el PPM generado
+con el PNG de referencia: no hubo diferencias de color en ningún
+píxel. Las entradas de la introducción permiten repetir las pruebas.
+
 * Cómo ejecutar en sistemas operativos
 
 En =README.md= se detallan la instalación y los dos modos de uso. Se
@@ -139,6 +192,7 @@ en Windows, desde PowerShell, =mingw32-make interactivo=. Por ejemplo,
 con =z^4-1= y =800x450= se obtiene la segunda imagen de la
 introducción.
 
+\newpage
 * Declaración de uso IA
 Se ha usado IA para validar y corregir el código y esta memoria.
 

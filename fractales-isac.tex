@@ -1,4 +1,4 @@
-% Created 2026-12-23 Wed 19:55
+% Created 2026-12-23 Wed 21:28
 % Intended LaTeX compiler: pdflatex
 \documentclass[11pt,a4paper]{article}
 
@@ -30,7 +30,7 @@
 
 \maketitle
 \section{Introducción}
-\label{sec:orgd9e6609}
+\label{sec:orgbcb9278}
 
 Una raíz de un polinomio \(P\) es un valor \(r\) para el que
 \(P(r)=0\). El método de Newton permite aproximar una raíz a partir de
@@ -74,11 +74,40 @@ cero, el método lleva a uno y, desde uno, vuelve a cero: se repite el
 ciclo sin alcanzar ninguna raíz.
 
 \newpage
+\section{Adecuación de los lenguajes al problema}
+\label{sec:orgbc5e792}
+
+El paso de Newton se obtiene una vez por polinomio, pero se aplica
+muchas veces. Por ejemplo, para dibujar una imagen de 1024 por 1024
+píxeles se parte de más de un millón de puntos. Esta diferencia
+justifica el reparto del trabajo entre Maxima y C++.
+
+En Maxima se puede trabajar directamente con el polinomio: con \texttt{diff}
+se obtiene su derivada y con \texttt{allroots} se aproximan sus raíces. En
+C++ haría falta programar esas operaciones o recurrir a una biblioteca
+adicional. En cambio, una vez conocida la fórmula, basta con repetir
+operaciones numéricas en un bucle. En C++ se compila ese bucle y se
+escriben los tres bytes de color de cada píxel en el fichero PPM sin
+necesidad de guardar la imagen completa en memoria. El coste de esta
+solución es que, al cambiar el polinomio, se debe volver a compilar.
+\section{Metodología de desarrollo}
+\label{sec:org0f987af}
+
+Se partió de dos prototipos independientes. En C++ se probó la
+lectura de parámetros y se escribieron imágenes de colores lisos y de
+colores que variaban con las coordenadas. Así se pudo comprobar la
+escritura del PPM antes de introducir el método de Newton. En Maxima
+se ensayaron la lectura de un fichero y la derivación de expresiones.
+
+Después se unieron ambas partes mediante una cabecera: Maxima escribe
+la fórmula y C++ la utiliza para dibujar. Se contó con asistencia de
+IA para esa integración, para revisar los resultados y para redactar
+los apartados añadidos a la memoria. Al final se detalla el uso de IA.
 \section{Flujo}
-\label{sec:orgbc33401}
+\label{sec:orgba20af8}
 
 \subsection{Maxima: una fórmula para cada polinomio}
-\label{sec:orgb0234c2}
+\label{sec:org17e70e2}
 
 En \texttt{gen\_formula.mac} se lee el polinomio de \texttt{.polynomial}. Por una
 parte, se calculan sus raíces aproximadas; por otra, se obtiene la
@@ -100,7 +129,7 @@ píxel. En la cabecera \texttt{formula.hpp} se escriben la tabla de raíces y
 la función que da ese paso. Para escribir las expresiones en C++ se
 traduce cada operación de forma recursiva mediante \texttt{cpp}.
 \subsection{C++: del píxel al color}
-\label{sec:org6d00181}
+\label{sec:orgd5b6b6c}
 
 Se compila \texttt{main.cpp} con la cabecera generada por Maxima. Al crear la
 imagen, se toman su anchura y su altura y se fija la escala: el lado
@@ -138,7 +167,7 @@ se alcanza la raíz, no la distancia inicial hasta ella.
 \end{tikzpicture}
 \end{center}
 \subsection{Make: de la entrada a la imagen}
-\label{sec:org1cce5fd}
+\label{sec:org5a23541}
 
 En ambos modos se ejecuta el programa de \texttt{configurar.cpp}. Con \texttt{make
 interactivo} se leen por teclado el polinomio y la resolución; con
@@ -148,10 +177,35 @@ el polinomio, se genera la cabecera con Maxima y se recompila el
 programa de dibujo. Si solo cambia la resolución, se reutiliza el
 mismo ejecutable. En ambos casos se escribe la imagen en
 \texttt{fractal.ppm}.
+\subsection{Organización del código}
+\label{sec:org01471e7}
 
-\newpage
+\begin{itemize}
+\item \texttt{configurar.cpp}: recoge el polinomio y la resolución y los guarda
+en dos ficheros de texto.
+\item \texttt{gen\_formula.mac}: lee el polinomio, aproxima sus raíces, calcula
+la derivada y escribe el código de la cabecera \texttt{formula.hpp}.
+\item \texttt{generar.mac}: carga el fichero anterior y comunica a Make si la
+generación de la cabecera ha terminado correctamente.
+\item \texttt{main.cpp}: se compila con la cabecera generada. En la ejecución se
+lee la resolución y se escribe el color de cada píxel en el PPM.
+\end{itemize}
+\section{Pruebas y análisis de resultados}
+\label{sec:org7bd31dc}
+
+Se reprodujeron en Linux los tres ejemplos de la introducción. Para
+\(z^3-1\) se esperaban tres cuencas y para \(z^4-1\), cuatro, una por
+cada raíz. En ambas imágenes se distingue el número previsto de tonos.
+
+El tercer caso comprueba qué sucede cuando no se llega a una raíz.
+Para \(z^3-2z+2\) se eligió una resolución impar, de 601 por 601, para
+que el píxel central coincidiera con el origen. Como desde cero se
+alterna entre cero y uno, se esperaba un píxel negro. El valor RGB
+obtenido fue (0, 0, 0). En los tres casos se comparó el PPM generado
+con el PNG de referencia: no hubo diferencias de color en ningún
+píxel. Las entradas de la introducción permiten repetir las pruebas.
 \section{Cómo ejecutar en sistemas operativos}
-\label{sec:orgcc72d30}
+\label{sec:orgf194218}
 
 En \texttt{README.md} se detallan la instalación y los dos modos de uso. Se
 necesitan GNU Make, Maxima y un compilador \texttt{g++} compatible con C++17.
@@ -159,8 +213,10 @@ Desde la carpeta del proyecto, en Linux se ejecuta \texttt{make interactivo};
 en Windows, desde PowerShell, \texttt{mingw32-make interactivo}. Por ejemplo,
 con \texttt{z\textasciicircum{}4-1} y \texttt{800x450} se obtiene la segunda imagen de la
 introducción.
+
+\newpage
 \section{Declaración de uso IA}
-\label{sec:org7cfa9bc}
+\label{sec:org817f558}
 Se ha usado IA para validar y corregir el código y esta memoria.
 
 El diseño desde un punto de vista de alto nivel, así como buena parte
