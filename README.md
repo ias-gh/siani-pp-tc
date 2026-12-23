@@ -46,3 +46,7 @@ La imagen se guarda en `fractal.ppm` y se sobrescribe en cada ejecución. Para c
 ```sh
 magick fractal.ppm cuatro.png
 ```
+
+## Exportar la memoria
+
+Abrir [memoria.org](memoria.org) en Emacs y pulsar `C-c C-e l p` para generar `memoria.pdf`. Se necesita una instalación de LaTeX con `pdflatex`.
