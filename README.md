@@ -1,52 +1,67 @@
 # Fractales de Newton con Maxima y C++
 
-Cada color representa la cuenca de atracción de una raíz del polinomio. Los [ejemplos en PNG](ejemplos/) y la [memoria en PDF](memoria.pdf) se pueden consultar sin compilar el proyecto.
+Cada píxel representa un punto de partida del método de Newton. El tono
+indica a qué raíz se llega y el brillo, cuántos pasos se necesitan.
+Los [tres ejemplos en PNG](ejemplos/) y la [memoria en PDF](memoria.pdf)
+se pueden consultar sin compilar el proyecto.
 
 ## Preparación
 
-Clonar el repositorio o descomprimir el ZIP. Ejecutar las órdenes desde la carpeta que contiene `Makefile`.
+Se necesitan GNU Make, Maxima y `g++` con soporte para C++17. Una vez
+clonado el repositorio o descomprimido el ZIP, las órdenes se ejecutan
+desde la carpeta que contiene `Makefile`.
 
-**Linux.** Se necesitan GNU Make, Maxima y `g++` con soporte para C++17. En Debian o Ubuntu:
+**Linux.** En Debian o Ubuntu, los paquetes se instalan con:
 
 ```sh
 sudo apt install make maxima g++
 ```
 
-**Windows (PowerShell).** Instalar Maxima y una distribución de MinGW-w64 con `g++` y GNU Make. Añadir las carpetas de los ejecutables al `Path`. Comprobar la instalación en una nueva sesión de PowerShell:
+**Windows (PowerShell).** Se instala Maxima junto con una distribución
+de MinGW-w64 que incluya `g++` y GNU Make. Tras añadir las carpetas de
+los ejecutables al `Path`, se comprueba la instalación desde una nueva
+sesión de PowerShell:
 
 ```powershell
 Get-Command maxima, g++, mingw32-make
 ```
 
-Si GNU Make está instalado como `make`, usar ese nombre en lugar de `mingw32-make`.
+Si GNU Make está instalado como `make`, se usa ese nombre en lugar de
+`mingw32-make`.
 
 ## Ejecución
 
 | Modo | Linux | Windows (PowerShell) |
 | --- | --- | --- |
 | Por defecto: `z^3-1` a 1024 × 1024 | `make` | `mingw32-make` |
-| Interactivo: elegir polinomio y resolución | `make interactivo` | `mingw32-make interactivo` |
+| Interactivo: se eligen el polinomio y la resolución | `make interactivo` | `mingw32-make interactivo` |
 
-Entrada para reproducir el [ejemplo de cuatro raíces](ejemplos/cuatro.png) en modo interactivo:
+Por ejemplo, en modo interactivo se obtiene el [fractal de cuatro
+raíces](ejemplos/cuatro.png) con estas entradas:
 
 ```text
 Type polynomial (Default: z^3-1): z^4-1
 Choose output image resolution (Default: 1024x1024): 800x450
 ```
 
-- **Polinomio:** debe ser no constante, con coeficientes racionales y raíces simples. Usar `*` para multiplicar y `^` para las potencias, como en `z^3-2*z+2`.
-- **Resolución:** `ANCHOxALTO`, de 1 a 9999 píxeles por lado. Cambiar solo la resolución no requiere recompilar.
-
-Para aceptar el valor por defecto de una pregunta, pulsar Intro.
+Se admiten polinomios no constantes, con coeficientes racionales y sin
+raíces repetidas. La multiplicación se escribe con `*` y las potencias
+con `^`, como en `z^3-2*z+2`. La resolución se indica como
+`ANCHOxALTO`, de 1 a 9999 píxeles por lado. Si solo cambia la
+resolución, no hace falta recompilar. Al pulsar Intro sin escribir
+nada, se acepta el valor por defecto de esa pregunta.
 
 ## Imagen de salida
 
-La imagen se guarda en `fractal.ppm` y se sobrescribe en cada ejecución. Para conservar una copia y abrirla en un navegador, convertirla a PNG con ImageMagick 7:
+En cada ejecución se sobrescribe `fractal.ppm`. Para conservar una
+copia en PNG y verla en un navegador, se puede usar ImageMagick 7:
 
 ```sh
 magick fractal.ppm cuatro.png
 ```
 
-## Exportar la memoria
+## Memoria
 
-Abrir [memoria.org](memoria.org) en Emacs y pulsar `C-c C-e l p` para generar `memoria.pdf`. Se necesita una instalación de LaTeX con `pdflatex`.
+La memoria se edita en [memoria.org](memoria.org). Para obtener el PDF,
+se abre el fichero en Emacs y se pulsa `C-c C-e l p`. Se necesita una
+instalación de LaTeX con `pdflatex` y TikZ para la rueda de color.

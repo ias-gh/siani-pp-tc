@@ -1,10 +1,12 @@
-# -*- mode: org; fill-column: 70; -*-
 #+title: Fractales de Newton con Maxima y C++
+#+subtitle: SIANI - Programación y Prototipado
+#+author: Isac Añor Santana
 #+language: es
 #+options: toc:nil author:nil date:nil
 #+latex_compiler: pdflatex
 #+latex_class_options: [11pt,a4paper]
 #+latex_header: \usepackage[margin=2.3cm]{geometry}
+#+latex_header: \usepackage{tikz}
 
 * Introducción
 
@@ -51,56 +53,86 @@ tercera, el píxel central corresponde al origen y queda negro. Desde
 cero, el método lleva a uno y, desde uno, vuelve a cero: se repite el
 ciclo sin alcanzar ninguna raíz.
 
-#+latex: \newpage
 * Flujo
 
-1. *Lectura de los datos.* En =configurar.cpp= se leen el polinomio y
-   la resolución. Se guardan en dos ficheros: =.polynomial= y
-   =.resolution=. El primero solo se reescribe si cambia la expresión.
+** Maxima: una fórmula para cada polinomio
 
-2. *Cálculo con Maxima.* En =gen_formula.mac= se comprueba que el
-   polinomio no sea constante, que sus coeficientes sean racionales y
-   que no haya raíces repetidas. Se aproximan las raíces y se
-   simplifica el paso de Newton. Por ejemplo, para \(P(z)=z^3-1\), el
-   siguiente punto es \((2z^3+1)/(3z^2)\). Se escribe una cabecera de
-   C++ con dos resultados: la tabla de raíces y la función que calcula
-   ese paso. En =generar.mac= se comunica a Make si el cálculo ha
-   terminado correctamente.
+En =gen_formula.mac= se lee el polinomio de =.polynomial=. Por una
+parte, se calculan sus raíces aproximadas; por otra, se obtiene la
+fórmula de un paso de Newton. Estos son los cálculos principales:
 
-3. *Compilación.* Con Make se compila =main.cpp= junto con la cabecera
-   generada, =formula.hpp=, para obtener el ejecutable =render=. La
-   fórmula depende del polinomio, pero no del tamaño de la imagen. Si
-   solo cambia la resolución, se reutiliza el ejecutable sin repetir
-   el cálculo con Maxima.
+#+begin_example
+roots : map(rhs, allroots(poly)),
+iter : ratsimp(z - poly / diff(poly,z)),
+n : rectform(subst(x + %i*y, z, num(iter))),
+d : rectform(subst(x + %i*y, z, denom(iter))),
+#+end_example
 
-4. *Dibujo en C++.* Se toma el centro de cada píxel como punto inicial
-   y se compara con las raíces de la tabla. Si queda a menos de una
-   millonésima de una raíz, se asigna su color. En caso contrario, se
-   da un paso de Newton y se vuelve a comparar. Si el paso no se puede
-   calcular o no se alcanza una raíz en 50 pasos, el píxel queda
-   negro. Los colores se escriben por filas en =fractal.ppm=, con un
-   byte por componente roja, verde y azul.
+La primera línea reúne las raíces. En la segunda se calcula la
+derivada y se simplifica la fórmula. En las dos últimas se sustituye
+\(z=x+iy\) en el numerador y el denominador. Así, a partir de las
+coordenadas actuales \((x,y)\), se pueden calcular las del siguiente
+punto. Se guarda *un solo paso*, no una lista de pasos para cada
+píxel. En la cabecera =formula.hpp= se escriben la tabla de raíces y
+la función que da ese paso. Para escribir las expresiones en C++ se
+traduce cada operación de forma recursiva mediante =cpp=.
 
-* Cómo ejecutar
+** C++: del píxel al color
 
-Descomprimir la entrega y abrir una terminal en la carpeta que
-contiene =Makefile=. Se necesitan GNU Make, Maxima y un compilador
-=g++= compatible con C++17.
+Se compila =main.cpp= con la cabecera generada por Maxima. Al crear la
+imagen, se toman su anchura y su altura y se fija la escala: el lado
+más corto abarca cuatro unidades del plano complejo. Se usa la misma
+escala en ambos ejes y se sitúa el origen en el centro de la imagen.
 
-- *Linux.* En Debian o Ubuntu, instalar las herramientas con =sudo apt
-  install make maxima g++=. Ejecutar =make interactivo=.
-- *Windows (PowerShell).* Instalar Maxima y una distribución de
-  MinGW-w64 con =g++= y GNU Make. Añadir los directorios de los
-  ejecutables al =Path= y abrir una nueva sesión de PowerShell.
-  Ejecutar =mingw32-make interactivo=, o =make interactivo= si GNU
-  Make está instalado con ese nombre.
+Se recorre la imagen por filas. Para cada píxel se toman las
+coordenadas de su centro como punto inicial. Si está a menos de una
+millonésima de una raíz, se usa el tono de esa raíz. Si no, se aplica
+el paso de Newton y se repite la comparación. Por tanto, cuenta la
+raíz a la que se llega, aunque otra estuviera más cerca al principio.
+Si el paso no se puede calcular o no se llega a una raíz en 50 pasos,
+el píxel queda negro.
 
-Para reproducir el segundo ejemplo, introducir =z^4-1= y =800x450=. La
-multiplicación se escribe con asterisco, como en =z^3-2*z+2=. Para
-usar los valores por defecto, pulsar Intro en ambas preguntas o
-ejecutar Make sin el argumento =interactivo=.
+Para elegir los tonos se divide una vuelta en tantas partes iguales
+como raíces haya. Con cuatro raíces se toma un tono cada 90 grados,
+como indican las cuatro marcas de la rueda. Dentro de cada cuenca, el
+brillo disminuye cuantos más pasos se necesitan: indica lo rápido que
+se alcanza la raíz, no la distancia inicial hasta ella.
 
-Cada ejecución sobrescribe =fractal.ppm=. Para guardar una copia en
-PNG y verla en un navegador, ejecutar =magick fractal.ppm cuatro.png=
-con ImageMagick 7. Los tres PNG de la carpeta =ejemplos/= se pueden
-abrir directamente.
+#+begin_export latex
+\begin{center}
+\begin{tikzpicture}[scale=.85]
+  \foreach \a in {0,3,...,357}{
+    \pgfmathsetmacro{\r}{.55+.45*cos(\a)}
+    \pgfmathsetmacro{\g}{.55+.45*cos(\a-120)}
+    \pgfmathsetmacro{\b}{.55+.45*cos(\a-240)}
+    \definecolor{tono}{rgb}{\r,\g,\b}
+    \fill[tono] (\a:.7) -- (\a:1.04) arc (\a:\a+3.1:1.04)
+      -- (\a+3.1:.7) arc (\a+3.1:\a:.7) -- cycle;
+  }
+  \foreach \a/\n in {0/1,90/2,180/3,270/4}{
+    \draw (\a:1.06) -- (\a:1.20);
+    \node[font=\small] at (\a:1.43) {\n};
+  }
+\end{tikzpicture}
+\end{center}
+#+end_export
+
+** Make: de la entrada a la imagen
+
+En ambos modos se ejecuta el programa de =configurar.cpp=. Con =make
+interactivo= se leen por teclado el polinomio y la resolución; con
+=make= se usan los valores por defecto sin preguntar. Se guarda el
+polinomio en =.polynomial= y la resolución en =.resolution=. Si cambia
+el polinomio, se genera la cabecera con Maxima y se recompila el
+programa de dibujo. Si solo cambia la resolución, se reutiliza el
+mismo ejecutable. En ambos casos se escribe la imagen en
+=fractal.ppm=.
+
+* Cómo ejecutar en sistemas operativos
+
+En =README.md= se detallan la instalación y los dos modos de uso. Se
+necesitan GNU Make, Maxima y un compilador =g++= compatible con C++17.
+Desde la carpeta del proyecto, en Linux se ejecuta =make interactivo=;
+en Windows, desde PowerShell, =mingw32-make interactivo=. Por ejemplo,
+con =z^4-1= y =800x450= se obtiene la segunda imagen de la
+introducción.
