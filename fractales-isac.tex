@@ -1,0 +1,210 @@
+% Created 2026-12-23 Wed 19:55
+% Intended LaTeX compiler: pdflatex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{wrapfig}
+\usepackage{rotating}
+\usepackage[normalem]{ulem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{capt-of}
+\usepackage{hyperref}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{tikz}
+\author{Isac Añor Santana}
+\date{}
+\title{Fractales de Newton con Maxima y C++\\\medskip
+\large SIANI - Programación y Prototipado}
+\hypersetup{
+ pdfauthor={Isac Añor Santana},
+ pdftitle={Fractales de Newton con Maxima y C++},
+ pdfkeywords={},
+ pdfsubject={},
+ pdfcreator={},
+ pdflang={Spanish}}
+\begin{document}
+
+\maketitle
+\section{Introducción}
+\label{sec:orgd9e6609}
+
+Una raíz de un polinomio \(P\) es un valor \(r\) para el que
+\(P(r)=0\). El método de Newton permite aproximar una raíz a partir de
+un valor inicial. En cada paso se corrige la aproximación anterior
+mediante la derivada \(P'\):
+
+\[ z_{n+1}=z_n-\frac{P(z_n)}{P'(z_n)}. \]
+
+Con números reales, el paso tiene una interpretación geométrica: se
+traza la tangente a la curva en el punto actual y se toma su corte con
+el eje horizontal como siguiente aproximación. La misma fórmula se
+puede aplicar a los números complejos. Según el punto de partida, se
+puede llegar a distintas raíces o no llegar a ninguna.
+
+Para dibujar el fractal de Newton se asigna a cada píxel un punto
+inicial del plano complejo. Su coordenada horizontal es la parte real
+y la vertical, la imaginaria. Se colorea el píxel según la raíz a la
+que se aproxima desde ese punto. Los puntos que llevan a una misma
+raíz forman su \textbf{cuenca de atracción}. Lo que se ve en la imagen son
+esas cuencas: en sus fronteras, dos píxeles vecinos pueden acabar en
+raíces distintas. Cuantos más pasos se necesitan, más oscuro es el
+tono.
+
+En modo interactivo se introducen un polinomio y las dimensiones de la
+imagen. Estos son tres resultados, de izquierda a derecha:
+
+\begin{center}
+\begin{tabular}{@{}ccc@{}}
+\includegraphics[width=.30\linewidth]{ejemplos/cubico.png} &
+\includegraphics[width=.30\linewidth]{ejemplos/cuatro.png} &
+\includegraphics[width=.30\linewidth]{ejemplos/ciclo.png} \\
+$z^3-1$ & $z^4-1$ & $z^3-2z+2$ \\
+$1024\times1024$ & $800\times450$ & $601\times601$
+\end{tabular}
+\end{center}
+
+En la primera imagen se distinguen tres cuencas. En la segunda hay
+cuatro, una por cada raíz: \(1\), \(-1\), \(i\) y \(-i\). En la
+tercera, el píxel central corresponde al origen y queda negro. Desde
+cero, el método lleva a uno y, desde uno, vuelve a cero: se repite el
+ciclo sin alcanzar ninguna raíz.
+
+\newpage
+\section{Flujo}
+\label{sec:orgbc33401}
+
+\subsection{Maxima: una fórmula para cada polinomio}
+\label{sec:orgb0234c2}
+
+En \texttt{gen\_formula.mac} se lee el polinomio de \texttt{.polynomial}. Por una
+parte, se calculan sus raíces aproximadas; por otra, se obtiene la
+fórmula de un paso de Newton. Estos son los cálculos principales:
+
+\begin{verbatim}
+roots : map(rhs, allroots(poly)),
+iter : ratsimp(z - poly / diff(poly,z)),
+n : rectform(subst(x + %i*y, z, num(iter))),
+d : rectform(subst(x + %i*y, z, denom(iter))),
+\end{verbatim}
+
+La primera línea reúne las raíces. En la segunda se calcula la
+derivada y se simplifica la fórmula. En las dos últimas se sustituye
+\(z=x+iy\) en el numerador y el denominador. Así, a partir de las
+coordenadas actuales \((x,y)\), se pueden calcular las del siguiente
+punto. Se guarda \textbf{un solo paso}, no una lista de pasos para cada
+píxel. En la cabecera \texttt{formula.hpp} se escriben la tabla de raíces y
+la función que da ese paso. Para escribir las expresiones en C++ se
+traduce cada operación de forma recursiva mediante \texttt{cpp}.
+\subsection{C++: del píxel al color}
+\label{sec:org6d00181}
+
+Se compila \texttt{main.cpp} con la cabecera generada por Maxima. Al crear la
+imagen, se toman su anchura y su altura y se fija la escala: el lado
+más corto abarca cuatro unidades del plano complejo. Se usa la misma
+escala en ambos ejes y se sitúa el origen en el centro de la imagen.
+
+Se recorre la imagen por filas. Para cada píxel se toman las
+coordenadas de su centro como punto inicial. Si está a menos de una
+millonésima de una raíz, se usa el tono de esa raíz. Si no, se aplica
+el paso de Newton y se repite la comparación. Por tanto, cuenta la
+raíz a la que se llega, aunque otra estuviera más cerca al principio.
+Si el paso no se puede calcular o no se llega a una raíz en 50 pasos,
+el píxel queda negro.
+
+Para elegir los tonos se divide una vuelta en tantas partes iguales
+como raíces haya. Con cuatro raíces se toma un tono cada 90 grados,
+como indican las cuatro marcas de la rueda. Dentro de cada cuenca, el
+brillo disminuye cuantos más pasos se necesitan: indica lo rápido que
+se alcanza la raíz, no la distancia inicial hasta ella.
+
+\begin{center}
+\begin{tikzpicture}[scale=.85]
+  \foreach \a in {0,3,...,357}{
+    \pgfmathsetmacro{\r}{.55+.45*cos(\a)}
+    \pgfmathsetmacro{\g}{.55+.45*cos(\a-120)}
+    \pgfmathsetmacro{\b}{.55+.45*cos(\a-240)}
+    \definecolor{tono}{rgb}{\r,\g,\b}
+    \fill[tono] (\a:.7) -- (\a:1.04) arc (\a:\a+3.1:1.04)
+      -- (\a+3.1:.7) arc (\a+3.1:\a:.7) -- cycle;
+  }
+  \foreach \a/\n in {0/1,90/2,180/3,270/4}{
+    \draw (\a:1.06) -- (\a:1.20);
+    \node[font=\small] at (\a:1.43) {\n};
+  }
+\end{tikzpicture}
+\end{center}
+\subsection{Make: de la entrada a la imagen}
+\label{sec:org1cce5fd}
+
+En ambos modos se ejecuta el programa de \texttt{configurar.cpp}. Con \texttt{make
+interactivo} se leen por teclado el polinomio y la resolución; con
+\texttt{make} se usan los valores por defecto sin preguntar. Se guarda el
+polinomio en \texttt{.polynomial} y la resolución en \texttt{.resolution}. Si cambia
+el polinomio, se genera la cabecera con Maxima y se recompila el
+programa de dibujo. Si solo cambia la resolución, se reutiliza el
+mismo ejecutable. En ambos casos se escribe la imagen en
+\texttt{fractal.ppm}.
+
+\newpage
+\section{Cómo ejecutar en sistemas operativos}
+\label{sec:orgcc72d30}
+
+En \texttt{README.md} se detallan la instalación y los dos modos de uso. Se
+necesitan GNU Make, Maxima y un compilador \texttt{g++} compatible con C++17.
+Desde la carpeta del proyecto, en Linux se ejecuta \texttt{make interactivo};
+en Windows, desde PowerShell, \texttt{mingw32-make interactivo}. Por ejemplo,
+con \texttt{z\textasciicircum{}4-1} y \texttt{800x450} se obtiene la segunda imagen de la
+introducción.
+\section{Declaración de uso IA}
+\label{sec:org7cfa9bc}
+Se ha usado IA para validar y corregir el código y esta memoria.
+
+El diseño desde un punto de vista de alto nivel, así como buena parte
+de la elaboración de esta memoria se ha hecho sin intervención de la
+IA.
+
+En mayor detalle, con respecto al código, se partió una versión
+inicial con buena parte del código en \texttt{C++} hecho a mano. Gestión de los
+streams de entrada/salida, lectura de los datos necesarios (polinomio
+y dimensión) y unas pruebas de escritura en un fichero \texttt{ppm} (con
+colores aleatorios, colores lisos y colores que dependían del valor de
+la coordenada, como un shader). Después con \texttt{maxima} se probó la lectura
+y escritura de un fichero y también a derivar unas expresiones.  Fue
+una exploración de la herramienta.
+
+Partiendo de esta base, con los bloques un poco repartidos, la IA se
+encargó de completar el script en \texttt{maxima} (que tampoco es para tanto,
+calcula las raíces, la derivada y los numerines de los pasos y después
+lo escribe todo en el \texttt{.hpp} a base de \texttt{printf}).  Eso sí, fue
+tremendamente útil con cuadrar bien la función \texttt{cpp} que esa sería
+quizás la mayor dificultad.
+
+La IA completó el fichero \texttt{main.cpp}. Agregó unas verificaciones con
+las que no contaba en la fase de lectura y escritura, refinó la
+selección de colores y sugirió mejoras usando los tipos del viaje de
+\texttt{\#includes}, cohesionando los tipos del fichero cabecera con lo que se
+usaría en la función \texttt{classify}.
+
+Después ayudó también con la coordinación del fichero \texttt{make}.  Partía
+de una base muy simple donde \texttt{make} poco más que compilaba siempre y
+llamaba a \texttt{configurar.cpp} y refinó bastante el flujo, haciendo que si
+no se cambia el polinomio, no haga falta compilar de nuevo el \texttt{target}
+\texttt{render}.
+
+Acabando, se usó la IA para revisar todas las secciones de la
+memoria excepto esta última (y no por haber agotado los tokens).
+
+Y finalmente, se uso la IA para crear íntegramente el fichero
+\texttt{README.md}, entre otras cosas porque desconozco cómo ejecutar el
+programa en Windows.  Personalmente, siempre que he tenido el placer
+de usar Windows he hecho uso de WSL2. Imagino que hay un paquete para
+el intérprete de \texttt{Common Lisp} \texttt{SBCL} en \texttt{winget} y también debería
+haber otro para las herramientas de GNU y desconozco si hay uno para
+\texttt{maxima}. Vi más cómodo de cara a la ejecución incluir \texttt{maxima}
+directamente en \texttt{.tools} y que la IA escribiese las primeras 20 líneas
+del \texttt{Make} donde lo selecciona dependiendo del sistema operativo.
+\end{document}

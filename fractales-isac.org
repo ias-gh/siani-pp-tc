@@ -138,3 +138,52 @@ Desde la carpeta del proyecto, en Linux se ejecuta =make interactivo=;
 en Windows, desde PowerShell, =mingw32-make interactivo=. Por ejemplo,
 con =z^4-1= y =800x450= se obtiene la segunda imagen de la
 introducción.
+
+* Declaración de uso IA
+Se ha usado IA para validar y corregir el código y esta memoria.
+
+El diseño desde un punto de vista de alto nivel, así como buena parte
+de la elaboración de esta memoria se ha hecho sin intervención de la
+IA.
+
+En mayor detalle, con respecto al código, se partió una versión
+inicial con buena parte del código en =C++= hecho a mano. Gestión de los
+streams de entrada/salida, lectura de los datos necesarios (polinomio
+y dimensión) y unas pruebas de escritura en un fichero =ppm= (con
+colores aleatorios, colores lisos y colores que dependían del valor de
+la coordenada, como un shader). Después con =maxima= se probó la lectura
+y escritura de un fichero y también a derivar unas expresiones.  Fue
+una exploración de la herramienta.
+
+Partiendo de esta base, con los bloques un poco repartidos, la IA se
+encargó de completar el script en =maxima= (que tampoco es para tanto,
+calcula las raíces, la derivada y los numerines de los pasos y después
+lo escribe todo en el =.hpp= a base de =printf=).  Eso sí, fue
+tremendamente útil con cuadrar bien la función =cpp= que esa sería
+quizás la mayor dificultad.
+
+La IA completó el fichero =main.cpp=. Agregó unas verificaciones con
+las que no contaba en la fase de lectura y escritura, refinó la
+selección de colores y sugirió mejoras usando los tipos del viaje de
+~#includes~, cohesionando los tipos del fichero cabecera con lo que se
+usaría en la función =classify=.
+
+Después ayudó también con la coordinación del fichero =make=.  Partía
+de una base muy simple donde =make= poco más que compilaba siempre y
+llamaba a =configurar.cpp= y refinó bastante el flujo, haciendo que si
+no se cambia el polinomio, no haga falta compilar de nuevo el =target=
+=render=.
+
+Acabando, se usó la IA para revisar todas las secciones de la
+memoria excepto esta última (y no por haber agotado los tokens).
+
+Y finalmente, se uso la IA para crear íntegramente el fichero
+=README.md=, entre otras cosas porque desconozco cómo ejecutar el
+programa en Windows.  Personalmente, siempre que he tenido el placer
+de usar Windows he hecho uso de WSL2. Imagino que hay un paquete para
+el intérprete de =Common Lisp= =SBCL= en =winget= y también debería
+haber otro para las herramientas de GNU y desconozco si hay uno para
+=maxima=. Vi más cómodo de cara a la ejecución incluir =maxima=
+directamente en =.tools= y que la IA escribiese las primeras 20 líneas
+del =Make= donde lo selecciona dependiendo del sistema operativo.
+
