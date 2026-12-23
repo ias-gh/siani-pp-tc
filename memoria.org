@@ -1,8 +1,8 @@
 #+title: Fractales de Newton con Maxima y C++
 #+subtitle: SIANI - Programación y Prototipado
-#+author: Isac Añor Santana
+#+AUTHOR: Isac Añor Santana
 #+language: es
-#+options: toc:nil author:nil date:nil
+#+options: toc:nil date:nil
 #+latex_compiler: pdflatex
 #+latex_class_options: [11pt,a4paper]
 #+latex_header: \usepackage[margin=2.3cm]{geometry}
@@ -53,6 +53,7 @@ tercera, el píxel central corresponde al origen y queda negro. Desde
 cero, el método lleva a uno y, desde uno, vuelve a cero: se repite el
 ciclo sin alcanzar ninguna raíz.
 
+\newpage
 * Flujo
 
 ** Maxima: una fórmula para cada polinomio
@@ -128,6 +129,7 @@ programa de dibujo. Si solo cambia la resolución, se reutiliza el
 mismo ejecutable. En ambos casos se escribe la imagen en
 =fractal.ppm=.
 
+\newpage
 * Cómo ejecutar en sistemas operativos
 
 En =README.md= se detallan la instalación y los dos modos de uso. Se
